@@ -91,7 +91,7 @@ After running the app, take a screenshot showing the page with saved notes. Save
 
 ```markdown
 ![Notes App Screenshot](screenshots/notes-app.png)
-```
+
 
 ## GitHub
 

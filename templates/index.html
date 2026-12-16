@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Notes App</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 40px 16px;
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 28px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+        }
+        h1 { text-align: center; margin-top: 0; }
+        textarea {
+            width: 100%;
+            min-height: 110px;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            resize: vertical;
+        }
+        button {
+            margin-top: 12px;
+            padding: 11px 20px;
+            border: 0;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+        }
+        button:hover { background: #1d4ed8; }
+        button:disabled { opacity: .6; cursor: wait; }
+        #status { min-height: 20px; margin: 10px 0; }
+        .note {
+            margin-top: 12px;
+            padding: 14px;
+            background: #f1f5f9;
+            border-radius: 8px;
+            overflow-wrap: anywhere;
+        }
+        .date { margin-top: 8px; color: #64748b; font-size: 12px; }
+        .empty { color: #64748b; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <h1>My Notes App 📝</h1>
+        <form id="noteForm">
+            <label for="noteText">Write a note</label>
+            <textarea id="noteText" placeholder="Type your note here..." required></textarea>
+            <button id="saveButton" type="submit">Save Note</button>
+        </form>
+        <p id="status" role="status"></p>
+        <h2>Saved Notes</h2>
+        <section id="notesList" aria-live="polite">
+            <p class="empty">Loading notes...</p>
+        </section>
+    </main>
+
+    <script>
+        const form = document.getElementById("noteForm");
+        const noteText = document.getElementById("noteText");
+        const notesList = document.getElementById("notesList");
+        const statusMessage = document.getElementById("status");
+        const saveButton = document.getElementById("saveButton");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const text = noteText.value;
+            saveButton.disabled = true;
+            statusMessage.textContent = "";
+
+            try {
+                const response = await fetch("/notes", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text })
+                });
+                const result = await response.json();
+
+                if (!response.ok) {
+                    statusMessage.textContent = result.error || "Could not save note.";
+                    return;
+                }
+
+                noteText.value = "";
+                statusMessage.textContent = "Note saved!";
+                await loadNotes();
+            } catch (error) {
+                statusMessage.textContent = "Could not connect to the server.";
+            } finally {
+                saveButton.disabled = false;
+            }
+        });
+
+        async function loadNotes() {
+            try {
+                const response = await fetch("/notes");
+                if (!response.ok) throw new Error("Failed to load notes");
+
+                const notes = await response.json();
+                notesList.replaceChildren();
+
+                if (notes.length === 0) {
+                    const message = document.createElement("p");
+                    message.className = "empty";
+                    message.textContent = "No notes yet. Add your first note above!";
+                    notesList.appendChild(message);
+                    return;
+                }
+
+                for (const note of notes) {
+                    const card = document.createElement("article");
+                    card.className = "note";
+
+                    const content = document.createElement("p");
+                    content.textContent = note.text;
+
+                    const date = document.createElement("div");
+                    date.className = "date";
+                    date.textContent = note.created_at;
+
+                    card.append(content, date);
+                    notesList.appendChild(card);
+                }
+            } catch (error) {
+                notesList.textContent = "Could not load notes. Please refresh the page.";
+            }
+        }
+
+        loadNotes();
+    </script>
+</body>
+</html>
